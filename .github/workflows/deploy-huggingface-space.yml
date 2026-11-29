@@ -1,0 +1,68 @@
+name: Deploy to Hugging Face Space
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Hugging Face Hub client
+        run: python -m pip install --upgrade huggingface_hub
+
+      - name: Create Space if needed and upload app
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          python - <<'PY'
+          import os
+          from huggingface_hub import HfApi
+
+          token = os.environ.get("HF_TOKEN")
+          if not token:
+              raise SystemExit(
+                  "HF_TOKEN secret is missing. Add a Hugging Face write token "
+                  "in GitHub Settings > Secrets and variables > Actions."
+              )
+
+          repo_id = "vivekgana/semanticmotion-digital-twin"
+          api = HfApi(token=token)
+
+          api.create_repo(
+              repo_id=repo_id,
+              repo_type="space",
+              space_sdk="docker",
+              private=False,
+              exist_ok=True,
+          )
+
+          api.upload_folder(
+              folder_path=".",
+              repo_id=repo_id,
+              repo_type="space",
+              commit_message="Deploy SemanticMotion Digital Twin from GitHub",
+              ignore_patterns=[
+                  ".git/**",
+                  ".github/**",
+                  ".venv/**",
+                  "**/__pycache__/**",
+                  "**/*.pyc",
+                  ".pytest_cache/**",
+              ],
+          )
+          print(f"Deployment files uploaded to https://huggingface.co/spaces/{repo_id}")
+          PY
