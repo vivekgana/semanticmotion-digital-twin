@@ -1,0 +1,21 @@
+{
+  "required": ["sku", "category", "condition", "quantity", "purchase_cost_usd", "sales_region"],
+  "categories": [
+    "motion_actuation",
+    "control_electronics",
+    "robotics_compute",
+    "sensors_manipulation",
+    "power",
+    "mechanical",
+    "other"
+  ],
+  "conditions": [
+    "new",
+    "new_open_box",
+    "used_tested",
+    "refurbished",
+    "parts_only",
+    "untested"
+  ],
+  "sales_region": "USA"
+}
