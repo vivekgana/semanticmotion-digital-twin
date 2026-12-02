@@ -1,0 +1,20 @@
+{
+  "mcpServers": {
+    "semanticmotion-local": {
+      "command": "python",
+      "args": ["-m", "semantic_motion.mcp_server"],
+      "env": {
+        "SEMANTICMOTION_HARDWARE_ENABLED": "false"
+      }
+    },
+    "gatepay-merchant": {
+      "command": "npx",
+      "args": ["-y", "gatepay-merchant-mcp@latest"],
+      "env": {
+        "GATEPAY_CLIENT_ID": "INJECT_FROM_MCP_HOST_SECRET_STORE",
+        "GATEPAY_SECRET_KEY": "INJECT_FROM_MCP_HOST_SECRET_STORE",
+        "GATEPAY_RESTRICTED_KEY": "INJECT_FROM_MCP_HOST_SECRET_STORE"
+      }
+    }
+  }
+}
