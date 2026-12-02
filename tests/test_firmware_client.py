@@ -16,7 +16,16 @@ class FakeSerial:
         pass
 
     def readline(self):
-        return b"OK TEST\n"
+        last = self.writes[-1] if self.writes else b""
+        if last == b"STATUS\n":
+            return b"OK STATUS armed=1 safety=0 position_raw=2050 temperature_raw=24 voltage_raw=120\\n"
+        if last == b"ARM\n":
+            return b"OK ARMED\\n"
+        if last == b"STOP\n":
+            return b"OK STOPPED\\n"
+        if last.startswith(b"MOVE "):
+            return b"OK MOVE_ACCEPTED\\n"
+        return b"OK TEST\\n"
 
     def close(self):
         self.closed = True
