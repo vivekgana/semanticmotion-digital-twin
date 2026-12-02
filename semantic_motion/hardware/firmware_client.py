@@ -93,6 +93,26 @@ class FirmwareClient:
             )
         return self._request(f"MOVE {target:.3f}")
 
+    def read_status(self) -> dict[str, str | int | float | bool]:
+        """Read MCU/servo telemetry; values remain uncalibrated until bench verified."""
+        response = self._request("STATUS")
+        fields: dict[str, str | int | float | bool] = {}
+        for item in response.split()[2:]:
+            if "=" not in item:
+                continue
+            key, raw = item.split("=", 1)
+            if raw in {"0", "1"} and key in {"armed", "safety"}:
+                fields[key] = raw == "1"
+                continue
+            try:
+                fields[key] = int(raw)
+            except ValueError:
+                try:
+                    fields[key] = float(raw)
+                except ValueError:
+                    fields[key] = raw
+        return fields
+
     def stop(self) -> str:
         self._heartbeat_stop.set()
         self._armed = False
