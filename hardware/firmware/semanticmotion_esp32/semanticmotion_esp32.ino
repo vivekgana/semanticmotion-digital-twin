@@ -147,12 +147,13 @@ void processCommand(const String &line) {
       SERVO_ID, targetSteps, BENCH_SPEED_RAW, BENCH_ACCEL_RAW);
 
   JsonDocument reply;
-  reply["ok"] = (result >= 0);
-  reply["state"] = (result >= 0) ? "MOVE_ACCEPTED" : "SERVO_WRITE_FAILED";
+  // FTServo_Arduino Ack() returns 1 on success and 0 on missing/invalid ACK.
+  reply["ok"] = (result > 0);
+  reply["state"] = (result > 0) ? "MOVE_ACCEPTED" : "SERVO_WRITE_FAILED";
   reply["id"] = SERVO_ID;
   reply["target_deg"] = targetDeg;
   reply["approval_id"] = approvalId;
-  if (result < 0) {
+  if (result <= 0) {
     reply["error"] = "servo_write_failed";
   }
   serializeJson(reply, Serial);
