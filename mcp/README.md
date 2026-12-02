@@ -15,12 +15,37 @@ There is intentionally no physical motion, enable, calibration-write, or E-stop-
 
 ## GatePay Merchant MCP
 
-GatePay is a separate commerce sidecar, not part of the motion-control chain. The upstream GatePay Merchant MCP repository documents these tools: payment_get, refunds_get, balances_get, and refunds_create. The published README documents payment/order lookup and refunds, not a payment/checkout creation tool. Do not build a checkout flow against an undocumented tool.
+GatePay is a separate commerce sidecar, not part of the motion-control chain. The upstream GatePay Merchant MCP repository currently documents these tools:
 
-Start with payment_get, refunds_get, and balances_get for business reconciliation. refunds_create is a financial side-effect and must not be exposed to general-purpose agents in this initial integration. Enforce the tool allowlist in the MCP host or a policy gateway; if the host cannot enforce per-tool access, do not connect the merchant server to that agent. Use a merchant restricted key with only the permissions needed, where GatePay supports them, and verify the actual permission model with the merchant account owner.
+- \`payment_get\`: query order details by \`prepay_id\` or \`merchant_trade_no\`.
+- \`refunds_get\`: query refund details by \`refund_request_id\`.
+- \`balances_get\`: query merchant balances, optionally filtered by currency.
+- \`refunds_create\`: initiate a full or partial refund.
 
-The example configuration is a template only. Inject GATEPAY_CLIENT_ID, GATEPAY_SECRET_KEY, and GATEPAY_RESTRICTED_KEY from the MCP host's secret manager or protected environment. Never commit live credentials. Do not paste secrets into chat, source code, JSON committed to Git, GitHub Actions logs, or Hugging Face Space variables.
+The published tool list does not document payment or checkout creation. Do not invent or call an undocumented checkout tool.
 
-Payment state may support a paid-order check, product reservation, or resale ledger update after reconciliation. A paid order must never enable a motor, release an E-stop, change a joint limit, or bypass human motion approval.
+**Security requirement:** the upstream server exposes \`refunds_create\`, which has a financial side effect. Do not attach the upstream GatePay server directly to a general-purpose AI agent. First configure an MCP host or policy gateway that explicitly allowlists only \`payment_get\`, \`refunds_get\`, and \`balances_get\`, and blocks \`refunds_create\`. If your MCP host cannot enforce that per-tool allowlist, run GatePay in a separate operator-only MCP client/session and do not connect it to an autonomous agent. A restricted key is not assumed to be read-only; verify its effective permissions with GatePay.
+
+Example for a dedicated, restricted **operator-only** MCP client after the allowlist/policy control is in place:
+
+\`\`\`json
+{
+  "mcpServers": {
+    "gatepay-merchant": {
+      "command": "npx",
+      "args": ["-y", "gatepay-merchant-mcp@latest"],
+      "env": {
+        "GATEPAY_CLIENT_ID": "INJECT_FROM_SECRET_STORE",
+        "GATEPAY_SECRET_KEY": "INJECT_FROM_SECRET_STORE",
+        "GATEPAY_RESTRICTED_KEY": "INJECT_FROM_SECRET_STORE"
+      }
+    }
+  }
+}
+\`\`\`
+
+Inject the actual values only through the MCP host's protected secret store. Never commit live credentials, paste secrets into source code or chat, or include them in GitHub Actions logs or Hugging Face Space variables.
+
+Payment state may support a paid-order check, product reservation, or resale ledger update after reconciliation. It must never enable a motor, release an E-stop, change a joint limit, or bypass human motion approval.
 
 Upstream project: https://github.com/gate/gatepay-merchant-mcp
