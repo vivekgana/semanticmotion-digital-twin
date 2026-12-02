@@ -47,3 +47,15 @@ def test_move_limits_are_tight_and_require_armed_state(monkeypatch):
     with pytest.raises(ValueError, match="limited to"):
         client.move_joint(6, operator_approved=True)
     client.close()
+
+
+def test_read_status_parses_local_controller_telemetry(monkeypatch):
+    monkeypatch.setenv("SEMANTICMOTION_HARDWARE_ENABLED", "1")
+    client = FirmwareClient("COM1", serial_factory=FakeSerial)
+    status = client.read_status()
+    assert status["armed"] is True
+    assert status["safety"] is False
+    assert status["position_raw"] == 2050
+    assert status["temperature_raw"] == 24
+    assert status["voltage_raw"] == 120
+    client.close()
