@@ -26,7 +26,7 @@ class HardwareStatus(BaseModel):
     servo_present: bool = False
     servo_id: int | None = None
     position_deg: float | None = None
-    voltage_v: float | None = None
+    voltage_raw: int | None = None
     current_raw: int | None = None
     temperature_c: int | None = None
     fault: str | None = None
