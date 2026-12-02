@@ -85,7 +85,7 @@ jobs:
           import requests
           from huggingface_hub import HfApi, SpaceHardware
 
-          repo_id = "vivekgana/semanticmotion-digital-twin"
+          repo_id = "vivekgana/semanticmotion-digital-twin-cpu"
           token = os.environ.get("HF_TOKEN")
           if not token:
               raise SystemExit(
@@ -95,7 +95,7 @@ jobs:
 
           api = HfApi(token=token)
 
-          # Keep the existing public Gradio Space; configure it for CPU Basic.
+          # Create a separate CPU Basic Space; leave the existing paid Space untouched.
           api.create_repo(
               repo_id=repo_id,
               repo_type="space",
@@ -104,8 +104,6 @@ jobs:
               private=False,
               exist_ok=True,
           )
-          api.request_space_hardware(repo_id=repo_id, hardware=SpaceHardware.CPU_BASIC)
-
           commit = api.upload_folder(
               folder_path=".",
               repo_id=repo_id,
@@ -166,7 +164,7 @@ jobs:
               raise SystemExit(f"Expected cpu-basic hardware, but runtime reports {hardware!r}.")
 
           # Confirm Gradio itself serves a valid application configuration.
-          app_url = "https://vivekgana-semanticmotion-digital-twin.hf.space"
+          app_url = "https://vivekgana-semanticmotion-digital-twin-cpu.hf.space"
           last_error = None
           for attempt in range(24):
               try:
