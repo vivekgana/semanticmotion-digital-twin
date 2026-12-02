@@ -8,13 +8,14 @@ https://huggingface.co/spaces/vivekgana/semanticmotion-digital-twin
 - Hardware: preserve the existing ZeroGPU assignment in Hugging Face Space Settings; the workflow does not change hardware.
 - Entrypoint: `app.py`.
 - Python: `3.12.12`, currently listed by Hugging Face as a supported ZeroGPU Python version.
-- Gradio: pinned in `requirements.txt` for reproducible app behavior.
+- Gradio: `6.33.0`, pinned through the Space `sdk_version` metadata so it matches the Gradio SDK runtime.
+- Keep Gradio out of `requirements.txt`: Hugging Face installs the SDK-selected Gradio version itself, and a second conflicting version causes a build-resolution failure.
 - The Hugging Face platform provides the `spaces` package for ZeroGPU. Do not pin `spaces` in `requirements.txt`.
 
 ## ZeroGPU startup handler
 Hugging Face checks that a Gradio event handler is decorated with `@spaces.GPU`. This app registers `zerogpu_runtime_check` directly with a Gradio button click and decorates that exact handler with `@spaces.GPU(duration=5)`. The button is optional and is not invoked during startup. It requests a short-lived worker only when a user clicks it.
 
-The `spaces` package is imported before Gradio. A local fallback decorator is used only when the package is not installed, so local development and unit tests can run outside Hugging Face.
+The `spaces` package is imported before Gradio. Gradio is supplied by the Space SDK; CI and local development install the matching `6.33.0` package explicitly. A local fallback decorator is used only when the package is not installed, so local development and unit tests can run outside Hugging Face.
 
 ## Deployment requirements
 1. Keep the existing Space configured for ZeroGPU in Hugging Face Space Settings.
