@@ -124,6 +124,7 @@ class JsonLineSerialHardwareAdapter:
                 "op": "move",
                 "id": command.servo_id,
                 "target_deg": command.target_angle_deg,
+                "operator_approved": True,
                 "max_speed_deg_s": command.max_speed_deg_s,
                 "max_acceleration_deg_s2": command.max_acceleration_deg_s2,
                 "approval_id": command.approval_id.strip(),
