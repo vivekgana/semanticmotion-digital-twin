@@ -1,4 +1,4 @@
-gradio>=5.0,<7
+gradio==6.5.1
 pydantic>=2.7,<3
 numpy>=1.26,<3
 pandas>=2.2,<4

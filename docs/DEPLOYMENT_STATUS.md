@@ -1,11 +1,11 @@
 # Deployment status and automation
 
-The repository deploys to the public Hugging Face Docker Space:
+The repository deploys to the public Hugging Face Gradio Space:
 
 https://huggingface.co/spaces/vivekgana/semanticmotion-digital-twin
 
 GitHub Actions workflow: `.github/workflows/deploy-huggingface-space.yml`
 
-Every push to `main` runs the deployment workflow. It uses the repository Actions secret named `HF_TOKEN` to create the Space if necessary and upload the current repository contents. The token is never stored in this repository.
+Every push to `main` runs pre-deployment compilation, unit tests and an application startup/import smoke test. Deployment configures CPU Basic hardware, uploads the current application and verifies the live Hugging Face runtime and Gradio `/config` endpoint. Build and runtime logs are printed when startup fails.
 
-Deployment run is considered successful only when the upload step completes. The Hugging Face Docker build and runtime startup are separate platform steps and must also be checked.
+A successful file upload alone is not treated as a successful deployment.
