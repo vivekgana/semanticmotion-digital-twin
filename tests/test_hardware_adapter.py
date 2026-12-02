@@ -124,3 +124,28 @@ def test_serial_adapter_rejects_out_of_envelope_targets():
     with pytest.raises(HardwareSafetyError, match="travel envelope"):
         adapter.move_joint(command)
     assert fake.writes == []
+
+
+def test_factory_keeps_hardware_disabled_unless_explicitly_enabled(monkeypatch):
+    from semantic_motion.hardware.adapter import build_hardware_adapter
+
+    monkeypatch.delenv("SEMANTICMOTION_HARDWARE_ENABLED", raising=False)
+    adapter = build_hardware_adapter()
+    assert isinstance(adapter, DisabledHardwareAdapter)
+    assert adapter.get_status().physical_hardware_connected is False
+
+
+def test_layer_three_gateway_requires_hardware_enable_and_operator_approval():
+    from semantic_motion.hardware.gateway import execute_approved_joint_move
+
+    plan = prepare_joint_move("move the bench joint slowly", 2.0, 5.0, 10.0)
+    config = HardwareConfig(enabled=False)
+    adapter = DisabledHardwareAdapter()
+    with pytest.raises(HardwareSafetyError, match="disabled"):
+        execute_approved_joint_move(
+            plan,
+            adapter,
+            config,
+            operator_approved=True,
+            approval_id="bench-gate-01",
+        )
