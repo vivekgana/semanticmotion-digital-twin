@@ -19,7 +19,7 @@ concurrency:
 jobs:
   smoke-tests:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -55,6 +55,22 @@ jobs:
               raise SystemExit("Installed Gradio version does not support ssr_mode=False.")
           print(f"Gradio {gr.__version__}: ssr_mode=False is supported.")
           PY
+
+      - name: Set up Node.js for GatePay MCP policy tests
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Test GatePay MCP read-only policy
+        working-directory: mcp/gatepay-proxy
+        run: |
+          npm install --no-audit --no-fund
+          npm test
+
+      - name: Build both ESP32-S3 firmware profiles
+        run: |
+          python -m pip install --upgrade platformio
+          pio run -d firmware -e safe-default -e bench-enabled-build
 
   deploy:
     if: ${{ github.event_name != 'pull_request' }}
@@ -132,6 +148,11 @@ jobs:
                   ".pytest_cache/**",
                   "docs/**",
                   "tests/**",
+                  "firmware/**",
+                  "mcp/**",
+                  "semantic_motion/hardware/**",
+                  "requirements-hardware.txt",
+                  ".pio/**",
               ],
           )
           print(f"Uploaded Space revision: {getattr(commit, 'oid', 'unknown')}")
