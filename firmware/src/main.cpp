@@ -68,7 +68,7 @@ void processCommand(char *line) {
   }
   if (strcmp(line, "HEARTBEAT") == 0) {
     if (armed) lastHeartbeatMs = millis();
-    Serial.println("OK HEARTBEAT");
+    // Silent heartbeat: host writes asynchronously and does not read its reply.
     return;
   }
   if (strcmp(line, "STOP") == 0) {
