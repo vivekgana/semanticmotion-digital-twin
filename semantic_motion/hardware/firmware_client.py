@@ -82,8 +82,6 @@ class FirmwareClient:
     def move_joint(self, target_deg: float, *, operator_approved: bool) -> str:
         if not operator_approved:
             raise PermissionError("Each bench movement requires explicit operator approval.")
-        if not self._armed:
-            raise RuntimeError("The bench joint is not armed.")
         target = float(target_deg)
         if not math.isfinite(target) or not (
             -self.MAX_BENCH_ANGLE_DEG <= target <= self.MAX_BENCH_ANGLE_DEG
@@ -91,6 +89,8 @@ class FirmwareClient:
             raise ValueError(
                 f"Single-joint prototype travel is limited to +/-{self.MAX_BENCH_ANGLE_DEG} degrees."
             )
+        if not self._armed:
+            raise RuntimeError("The bench joint is not armed.")
         return self._request(f"MOVE {target:.3f}")
 
     def read_status(self) -> dict[str, str | int | float | bool]:
