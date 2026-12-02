@@ -32,7 +32,7 @@ def test_prepare_single_joint_proposal_is_l1_l2_only():
 
 
 def test_proposal_rejects_motion_beyond_bench_range():
-    with pytest.raises(ValueError, match="within +/-5"):
+    with pytest.raises(ValueError, match=r"within \\+/-5"):
         prepare_single_joint_proposal("Move test joint", 6.0)
 
 
