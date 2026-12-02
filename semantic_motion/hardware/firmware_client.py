@@ -7,9 +7,9 @@ interlock, and a hardwired emergency-stop circuit in the embedded controller.
 
 from __future__ import annotations
 
+import math
 import os
 import threading
-import time
 from typing import Any
 
 
@@ -31,6 +31,8 @@ class FirmwareClient:
             )
         if not port or not port.strip():
             raise ValueError("A local ESP32 serial port is required")
+        if not math.isfinite(heartbeat_interval_s) or heartbeat_interval_s <= 0:
+            raise ValueError("heartbeat_interval_s must be a finite positive value")
         if serial_factory is None:
             try:
                 import serial
@@ -83,7 +85,9 @@ class FirmwareClient:
         if not self._armed:
             raise RuntimeError("The bench joint is not armed.")
         target = float(target_deg)
-        if not (-self.MAX_BENCH_ANGLE_DEG <= target <= self.MAX_BENCH_ANGLE_DEG):
+        if not math.isfinite(target) or not (
+            -self.MAX_BENCH_ANGLE_DEG <= target <= self.MAX_BENCH_ANGLE_DEG
+        ):
             raise ValueError(
                 f"Single-joint prototype travel is limited to +/-{self.MAX_BENCH_ANGLE_DEG} degrees."
             )
