@@ -1,5 +1,24 @@
-import json
 import os
+
+# Set this before importing the ZeroGPU runtime package.
+os.environ.setdefault("NUMBA_DISABLE_CUDA", "1")
+
+try:
+    # Hugging Face supplies this package for ZeroGPU Spaces. Import it before
+    # Gradio or libraries that could initialize CUDA.
+    import spaces
+except ImportError:
+    # Local development may run without the Hugging Face ZeroGPU runtime.
+    class _LocalSpaces:
+        @staticmethod
+        def GPU(*, duration=60, **kwargs):
+            def decorator(function):
+                return function
+            return decorator
+
+    spaces = _LocalSpaces()
+
+import json
 
 import gradio as gr
 
@@ -29,8 +48,16 @@ def validate_catalog(record_text):
     except (ValueError, TypeError) as exc:
         return f"Validation error: {exc}", "{}"
     except Exception as exc:
-        # Keep unexpected validation failures visible in the UI without crashing the app.
         return f"Unexpected validation error: {type(exc).__name__}: {exc}", "{}"
+
+
+@spaces.GPU(duration=5)
+def zerogpu_runtime_check():
+    """Short, user-triggered ZeroGPU worker check; never runs during app startup."""
+    return (
+        "ZeroGPU worker check completed. The digital twin remains simulation-only; "
+        "no physical robot or actuator was controlled."
+    )
 
 
 with gr.Blocks(title="SemanticMotion Digital Twin") as demo:
@@ -85,11 +112,21 @@ with gr.Blocks(title="SemanticMotion Digital Twin") as demo:
             The simulated frequency labels are design targets, not achieved timing guarantees.
             """
         )
+        gr.Markdown(
+            "**ZeroGPU host check:** This optional button requests a short-lived ZeroGPU "
+            "worker allocation. It is not run automatically and does not perform model inference."
+        )
+        gpu_check = gr.Button("Run 5-second ZeroGPU runtime check")
+        gpu_check_result = gr.Markdown()
+        gpu_check.click(
+            fn=zerogpu_runtime_check,
+            inputs=[],
+            outputs=[gpu_check_result],
+        )
 
 
 if __name__ == "__main__":
-    # Disable Gradio's Node.js SSR proxy for a simpler, Python-only Space startup.
-    # The app is a lightweight CPU simulation and does not need server-side rendering.
+    # Avoid Gradio 6's Node.js SSR proxy; the app uses a direct Python server.
     demo.launch(
         server_name="0.0.0.0",
         server_port=int(os.environ.get("PORT", "7860")),
