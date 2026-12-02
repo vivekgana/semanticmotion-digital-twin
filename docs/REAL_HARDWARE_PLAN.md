@@ -40,22 +40,23 @@ Useful references:
 
 | Item | Prototype qty | Six-axis qty | Planning cost (USD) | Notes |
 |---|---:|---:|---:|---|
-| FEETECH STS3215-C018 12 V smart servo | 1 | 6 | $17 each; $102 for six | Same servo family across the arm; confirm gearing, shaft and connector before purchase |
+| DFRobot ST3215 12 V serial-bus servo (1:345) | 1 | 6 | $19.90 each; $119.40 for six | Same 12 V / 1:345 family; confirm mounting and protocol with the DRI0057 board |
 | DFRobot DRI0057 serial bus driver | 1 | 1 | $5–10 | ST/SC bus, UART/USB, 9–12.6 V input; one bus controller serves all six |
-| ESP32-S3 DevKit | 1 | 1 | $13–25 | Local embedded supervisor; do not power servos from the MCU |
+| ESP32-S3 DevKit | 1 | 1 | $16–25 | Local embedded supervisor; do not power servos from the MCU |
 | Regulated 12 V supply | 12 V / 5 A for isolated one-servo bench supply | 12 V / 20 A / 240 W for six-axis target | $30–60 | Six servo stall currents total 16.2 A (6 × 2.7 A); verify measured peaks and PSU thermal derating before full-arm testing |
 | 6-axis frame, links and tool bracket | 1 axis bracket | 1 set | $100–160 | Lightweight 3D-printed or thin-metal desktop arm; add bearings/support at loaded pivots |
-| Servo horns, joint bearings, spacers and M3 fasteners | 1 joint set | 6 joint sets | $35–55 | Use metal output horns and positive fasteners; print structural links, not the servo spline |
-| DC-rated E-stop/disconnect, contactor/relay, fuse block and branch protection | 1 bench circuit | 1 arm circuit | $50–75 | Main power must be interrupted independently of firmware; final ratings are an electrical design task |
-| Bus cables, connectors, ferrules, strain relief and enclosure | 1 set | 1 set | $20–35 | Use keyed connectors and label polarity; avoid loose Dupont leads for servo power |
-| Bench clamp, mechanical stops and guard | 1 set | 1 set | $25–40 | Required for initial movement testing |
-| **Planning subtotal** |  |  | **about $380–562** | Add tax/shipping and replacement parts; keep total purchase authorization below $600 |
+| Servo horns, joint bearings, spacers and M3 fasteners | 1 joint set | 6 joint sets | $30–45 | Use metal output horns and positive fasteners; print structural links, not the servo spline |
+| DC-rated E-stop/disconnect, contactor/relay, fuse block and branch protection | 1 bench circuit | 1 arm circuit | $40–65 | Main power must be interrupted independently of firmware; final ratings are an electrical design task |
+| Bus cables, connectors, ferrules, strain relief and enclosure | 1 set | 1 set | $15–25 | Use keyed connectors and label polarity; avoid loose Dupont leads for servo power |
+| Bench clamp, mechanical stops and guard | 1 set | 1 set | $20–30 | Required for initial movement testing |
+| **Planning subtotal** |  |  | **about $385–495** | Six-servo hardware estimate before tax/shipping; depends on frame fabrication and safety parts. Add a contingency before purchase. |
 
-Price notes: current surfaced listings show approximately $16.99 for a C018
-servo, $5 for the DFRobot DRI0057 board and $12.98 for an ESP32-S3 development
-board. The $60 12 V/20 A AutomationDirect PSA-12-240 is an example of an
-industrial enclosed supply. Mechanical, safety and wiring amounts are estimates,
-not vendor quotes.
+Price notes: the current prototype cart is based on DFRobot's ST3215 at $19.90,
+DRI0057 at $5, Geekworm ESP32-S3 at $16, and AutomationDirect PSA-12-75 at $26
+for one servo. The six-axis power upgrade uses the $60 AutomationDirect
+PSA-12-240 12 V/20 A supply. Frame, mounts, wiring and safety allowances are
+planning estimates, not vendor quotations. For the one-joint bill and supplier
+links see [PROCUREMENT_CART.md](PROCUREMENT_CART.md).
 
 References:
 - DFRobot DRI0057: https://www.dfrobot.com/product-3002.html
