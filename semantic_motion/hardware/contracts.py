@@ -1,5 +1,6 @@
 """Typed, versioned contracts shared by planning and local execution."""
 
+import math
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -17,6 +18,14 @@ class JointLimit(BaseModel):
 
     @model_validator(mode="after")
     def ordered_position_limits(self):
+        values = (
+            self.min_deg,
+            self.max_deg,
+            self.max_velocity_deg_s,
+            self.max_acceleration_deg_s2,
+        )
+        if not all(math.isfinite(value) for value in values):
+            raise ValueError("joint limits must be finite")
         if self.min_deg >= self.max_deg:
             raise ValueError("min_deg must be less than max_deg")
         return self
@@ -44,4 +53,6 @@ class ArmMotionPlan(BaseModel):
     def validate_joint_order(self):
         if len(self.joint_order) != 6:
             raise ValueError("joint_order must define six axes")
+        if not all(math.isfinite(value) for value in self.start_deg + self.target_deg):
+            raise ValueError("plan positions must be finite")
         return self
