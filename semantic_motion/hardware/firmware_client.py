@@ -99,6 +99,13 @@ class FirmwareClient:
         return self._request("STOP")
 
     def close(self) -> None:
+        # Best-effort software stop before closing the host link; the hardwired
+        # E-stop remains the independent safety mechanism.
+        try:
+            if self._armed:
+                self.stop()
+        except Exception:
+            pass
         self._heartbeat_stop.set()
         if self._heartbeat_thread is not None:
             self._heartbeat_thread.join(timeout=1.0)
