@@ -53,10 +53,13 @@ def execute_approved_joint_move(
         raise HardwareSafetyError("A human approval record is required.")
     if not plan.get("trajectory_checks", {}).get("valid"):
         raise HardwareSafetyError("Layer 2 did not approve this trajectory.")
+    target = float(plan["target_angle_deg"])
+    if abs(target) > config.max_target_deg:
+        raise HardwareSafetyError("Target exceeds the configured hardware travel envelope.")
 
     command = JointMove(
         servo_id=config.servo_id,
-        target_angle_deg=plan["target_angle_deg"],
+        target_angle_deg=target,
         max_speed_deg_s=min(plan["max_velocity_deg_s"], config.max_speed_deg_s),
         max_acceleration_deg_s2=min(
             plan["max_acceleration_deg_s2"], config.max_acceleration_deg_s2
