@@ -63,6 +63,12 @@ Merchant MCP is not a consumer checkout API and is not used for retail payments.
 
 ## Six-axis expansion after the bench test
 
+The catalog also includes an optional [AutomationDirect PSA-12-240 12V / 20A
+supply](https://www.automationdirect.com/adc/shopping/catalog/power_products_%28electrical%29/dc_power_supplies/din_rail_mount/psa-12-240)
+at $60.00. It is not preloaded in the cart. Add five more ST3215 units by
+increasing the servo quantity from one to six, and remove the PSA-12-75 6.2A
+bench supply before adding the PSA-12-240 upgrade.
+
 Do not order five additional servos yet. First validate one servo, its horn and
 bearing mount, the DRI0057 board, UART communications, E-stop power cut, current
 draw and thermal behavior. After that, size the six-axis power distribution:
