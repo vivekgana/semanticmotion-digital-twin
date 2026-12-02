@@ -75,7 +75,7 @@ jobs:
 
       - name: Deploy CPU Basic Gradio Space and verify live runtime
         env:
-          HF_TOKEN: \${{ secrets.HF_TOKEN }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: |
           python - <<'PY'
           import json
