@@ -6,7 +6,7 @@ colorTo: indigo
 sdk: gradio
 app_file: app.py
 python_version: "3.11"
-hardware: zero-a10g
+hardware: cpu-basic
 short_description: Three-layer robotics twin and resale tools
 ---
 
@@ -20,8 +20,10 @@ A simulation-only three-layer robotics demonstration and mixed robotics inventor
 - **Layer 3 — Execution simulation:** simplified motor telemetry and fault-state reporting.
 - **Resale catalog:** structured intake for motion, controls, compute, sensors and manipulation components, initially targeting the USA.
 
-## ZeroGPU status
-This Space uses the Gradio SDK because Hugging Face ZeroGPU is only compatible with Gradio Spaces. The current starter app does not yet run GPU inference, so it will not consume ZeroGPU quota. GPU-backed model functions can be added later using the supported ZeroGPU integration.
+## Runtime and hardware
+This Space uses Hugging Face **CPU Basic** hardware. The current application performs deterministic Python/NumPy simulation and catalog validation; it does not run GPU inference. The deployment workflow explicitly configures CPU Basic and verifies that the live Gradio application reaches the RUNNING state.
+
+CPU Basic Spaces may be paused after 48 hours of inactivity. The first request after a pause may take time while the Space starts.
 
 ## Safety boundary
 This is a demonstration and simulation environment. It is not a real-time motor controller, safety PLC, functional-safety implementation, or certification evidence. Do not connect it directly to machinery.
@@ -35,7 +37,7 @@ python app.py
 ```
 
 ## Deployment
-GitHub Actions deploys this repository to the public Space at:
-https://huggingface.co/spaces/vivekgana/semanticmotion-digital-twin
+GitHub Actions first runs Python compilation, unit tests and an application import check. It then deploys the Gradio Space and waits for the Hugging Face runtime and Gradio configuration endpoint to pass health checks.
 
-See `docs/HUGGINGFACE_DEPLOYMENT.md` and `docs/IMPLEMENTATION_PLAN.md`.
+Space:
+https://huggingface.co/spaces/vivekgana/semanticmotion-digital-twin
