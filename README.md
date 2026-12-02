@@ -49,7 +49,8 @@ physical_hardware_connected: false.
   as requiring human approval. It does not execute six-axis trajectories.
 
 See [the complete real-hardware plan](docs/REAL_HARDWARE_PLAN.md),
-[firmware bring-up notes](firmware/README.md), and
+[firmware bring-up notes](firmware/README.md),
+[hardware shopping cart and order instructions](docs/PROCUREMENT_CART.md), and
 [GatePay MCP security notes](docs/GATEPAY_MCP.md).
 
 ## Runtime and existing Hugging Face Space
