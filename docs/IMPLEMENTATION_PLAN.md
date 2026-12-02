@@ -42,3 +42,7 @@
 - No safety certification claims based on simulation.
 - No resale listing without verified identity, condition, test evidence and modification disclosure.
 - No API tokens or supplier credentials committed to Git.
+
+## Real-hardware workstream
+
+The approved six-axis / USD 400–600 plan is maintained in [REAL_HARDWARE_IMPLEMENTATION_PLAN.md](REAL_HARDWARE_IMPLEMENTATION_PLAN.md). The first physical milestone is a single unloaded FEETECH STS3215-C018 joint. The existing simulation and public Gradio Space remain unchanged; the local physical adapter is an independent opt-in path. GatePay Merchant MCP is an isolated commerce sidecar and cannot authorize or actuate robot motion.

@@ -1,0 +1,2 @@
+# Install only on the trusted local machine that is attached to the controller.
+pyserial>=3.5,<4
