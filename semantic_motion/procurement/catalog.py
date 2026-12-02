@@ -51,6 +51,17 @@ CATALOG = {
         "phase": "single-joint prototype",
         "note": "One-servo bench supply only. Do not use for six servos; 12V output is within DRI0057 input range.",
     },
+    "psu_12v_240w": {
+        "id": "psu_12v_240w",
+        "name": "AutomationDirect PSA-12-240 12V / 20A power supply (six-axis upgrade)",
+        "sku": "PSA-12-240",
+        "supplier": "AutomationDirect",
+        "unit_price": Decimal("60.00"),
+        "availability": "Listed in stock; verify at checkout",
+        "url": "https://www.automationdirect.com/adc/shopping/catalog/power_products_%28electrical%29/dc_power_supplies/din_rail_mount/psa-12-240",
+        "phase": "six-axis expansion",
+        "note": "Future six-axis power candidate only. Measure simultaneous servo load and verify derating, distribution, fusing and thermal limits before using.",
+    },
     "estop": {
         "id": "estop",
         "name": "Latching E-stop mushroom switch with NC auxiliary contact",
