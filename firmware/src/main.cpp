@@ -1,5 +1,8 @@
 #include <Arduino.h>
 #include <SMS_STS.h>
+#include <math.h>
+#include <stdlib.h>
+#include <string.h>
 
 #ifndef SM_ENABLE_ACTUATION
 #define SM_ENABLE_ACTUATION 0
@@ -28,13 +31,15 @@ bool safetyInputsHealthy() {
   return digitalRead(ESTOP_OK_PIN) == LOW && digitalRead(ARM_KEY_PIN) == LOW;
 }
 
-void disarm(const char *reason) {
+void disarm(const char *reason, bool reportFault = true) {
 #if SM_ENABLE_ACTUATION
   servo.EnableTorque(SERVO_ID, 0);
 #endif
   armed = false;
-  Serial.print("ERR DISARMED ");
-  Serial.println(reason);
+  if (reportFault) {
+    Serial.print("ERR DISARMED ");
+    Serial.println(reason);
+  }
 }
 
 int angleToRaw(float angleDeg) {
@@ -67,7 +72,7 @@ void processCommand(char *line) {
     return;
   }
   if (strcmp(line, "STOP") == 0) {
-    disarm("OPERATOR_STOP");
+    disarm("OPERATOR_STOP", false);
     Serial.println("OK STOPPED");
     return;
   }
