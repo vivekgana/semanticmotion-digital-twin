@@ -5,6 +5,8 @@ single-joint prototype cart. Quantities can be changed; additional line items
 can be added or removed; the app calculates line totals, the cart subtotal, a
 $40 reserve for bench wiring/fuses/fixture materials, and budget headroom.
 "Prepare supplier orders" groups items by retailer and provides product links.
+The cart is session-scoped and reloads the starter BOM in a new session; it does
+not persist a purchase cart across browser sessions or Space restarts.
 
 ## Default single-joint cart
 
