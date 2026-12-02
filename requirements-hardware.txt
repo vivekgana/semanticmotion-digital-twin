@@ -1,0 +1,4 @@
+# Optional dependencies for a local, USB-connected bench controller.
+# Do not add these to the hosted Hugging Face Space runtime.
+-r requirements.txt
+pyserial>=3.5,<4
