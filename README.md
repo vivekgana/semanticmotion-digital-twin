@@ -21,7 +21,7 @@ A simulation-only three-layer robotics demonstration and mixed robotics inventor
 - **Resale catalog:** structured intake for motion, controls, compute, sensors and manipulation components, initially targeting the USA.
 
 ## Runtime and hardware
-This Space uses Hugging Face **CPU Basic** hardware. The current application performs deterministic Python/NumPy simulation and catalog validation; it does not run GPU inference. The deployment workflow explicitly configures CPU Basic and verifies that the live Gradio application reaches the RUNNING state.
+This deployment uses Hugging Face **CPU Basic** hardware. The current application performs deterministic Python/NumPy simulation and catalog validation; it does not run GPU inference. Gradio's Node.js SSR proxy is disabled so startup uses the Python server directly.
 
 CPU Basic Spaces may be paused after 48 hours of inactivity. The first request after a pause may take time while the Space starts.
 
@@ -37,7 +37,9 @@ python app.py
 ```
 
 ## Deployment
-GitHub Actions first runs Python compilation, unit tests and an application import check. It then deploys the Gradio Space and waits for the Hugging Face runtime and Gradio configuration endpoint to pass health checks.
+GitHub Actions runs compilation, unit tests and an application import check before deployment. It then waits for the Hugging Face runtime to reach RUNNING and validates the live Gradio configuration endpoint.
 
-Space:
-https://huggingface.co/spaces/vivekgana/semanticmotion-digital-twin
+**CPU Basic Space:**  
+https://huggingface.co/spaces/vivekgana/semanticmotion-digital-twin-cpu
+
+The original Space at https://huggingface.co/spaces/vivekgana/semanticmotion-digital-twin is preserved separately because Hugging Face rejected a CPU Basic downgrade on that existing Space.
