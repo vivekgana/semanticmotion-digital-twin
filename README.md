@@ -6,6 +6,7 @@ colorTo: indigo
 sdk: gradio
 app_file: app.py
 python_version: "3.12.12"
+sdk_version: "6.33.0"
 short_description: Three-layer robotics twin and resale tools
 ---
 
@@ -31,11 +32,11 @@ This is a demonstration and simulation environment. It is not a real-time motor 
 ```bash
 python -m venv .venv
 source .venv/bin/activate  # Windows: .venv\\Scripts\\activate
-pip install -r requirements.txt
+pip install -r requirements.txt "gradio==6.33.0"
 python app.py
 ```
 
-The local development fallback allows the app to start without the Hugging Face `spaces` package. The real ZeroGPU handler is activated by the platform-provided package in the Space runtime.
+The local development fallback allows the app to start without the Hugging Face `spaces` package. Gradio is pinned through Space metadata for hosted builds and installed separately for local development; keep it out of `requirements.txt` to avoid conflicting with the Gradio SDK runtime. The real ZeroGPU handler is activated by the platform-provided package in the Space runtime.
 
 ## Deployment
 GitHub Actions runs compilation, unit tests and Gradio startup checks before uploading to the existing Space. It then waits for the Hugging Face runtime to reach RUNNING, retrieves startup logs on failure, and validates the live Gradio configuration endpoint.
