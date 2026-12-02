@@ -1,10 +1,10 @@
 # SemanticMotion real-hardware implementation plan
 
-**Decision baseline:** six-axis desktop robotic arm; USD 400–600 total project budget; GatePay Merchant MCP; build and validate one joint before expanding to six.
+**Decision baseline:** six-degree-of-freedom desktop robotic arm plus a separate gripper actuator; USD 400–600 total project budget; GatePay Merchant MCP; build and validate one joint before expanding to the full arm.
 
 ## 1. System objective and boundaries
 
-Build a lightweight, open-source, six-addressable-axis desktop manipulator in the SO-101 class. The first milestone is one unloaded STS3215 joint, not a complete arm. The intended six channels are base, shoulder, elbow, wrist pitch, wrist roll, and gripper. This is a small-payload educational platform, not an industrial arm or a 1 kg payload guarantee.
+Build a lightweight, open-source, six-degree-of-freedom desktop manipulator in the SO-101 class. The six articulated joints are base, shoulder, elbow, wrist pitch, wrist roll, and wrist yaw. Treat the gripper as a separate seventh actuator channel. The first milestone is one unloaded STS3215 joint, not a complete arm. This is a small-payload educational platform, not an industrial arm or a 1 kg payload guarantee.
 
 Preserve the existing Gradio simulation exactly as the default user experience. The hardware backend is a separate, opt-in package. The live Hugging Face Space remains a digital twin and must never receive serial-port access or physical actuator credentials.
 
@@ -22,9 +22,9 @@ Prices are planning estimates in USD, not a locked quote. Recheck stock, shippin
 
 | Item | Phase 1 quantity | Six-axis quantity | Planning unit cost | Notes |
 |---|---:|---:|---:|---|
-| FEETECH STS3215-C018 12 V bus servo | 1 | 6 + 1 spare | 25–32 | 12 V C018 only; model listing and voltage must match |
+| FEETECH STS3215-C018 12 V bus servo | 1 | 7 + 1 spare | 25–32 | 12 V C018 only; model listing and voltage must match |
 | Waveshare Bus Servo Driver HAT (A), ESP32 | 1 | 1 | 19 | Verify current rating and exact board revision |
-| Regulated 12 V supply | 1 × 5 A | 1 × 25–30 A | 15–25 / 40–60 | One-joint supply first; six-servo supply later |
+| Regulated 12 V supply | 1 × 5 A | 1 × 25–30 A | 15–25 / 40–60 | One-joint supply first; seven-actuator supply later |
 | 3D-printed arm pieces and filament | 1 joint bracket | 1 full set | 10–20 / 25–40 | Self-print; use a rigid base and clamps |
 | Bearings, horns, M3 fasteners, spacers | 1 set | 1 set | 10–15 / 20–35 | Match the chosen arm CAD and servo spline |
 | E-stop, DC-rated contactor, arm-enable key | 1 set | 1 set | 25–40 | E-stop must cut actuator power independently |
@@ -32,17 +32,17 @@ Prices are planning estimates in USD, not a locked quote. Recheck stock, shippin
 | Cable management, enclosure, strain relief, base clamp | — | 1 set | — / 20–35 | Required before multi-axis use |
 | Shipping/tax/contingency | — | — | — / 35–60 | Varies by supplier |
 
-**Expected staged spend:** approximately USD 100–160 for the single-joint bench fixture; approximately USD 400–550 for the six-axis build including one spare servo, power distribution, safety hardware, printed structure, wiring, and contingency. If the selected 12 V C018 servo price is above USD 32, reduce optional accessories rather than removing the E-stop or current protection.
+**Expected staged spend:** approximately USD 120–175 for the single-joint bench fixture; approximately USD 410–585 for the six-DOF build with a separate gripper actuator, one spare servo, power distribution, safety hardware, printed structure, wiring, and contingency. If the selected 12 V C018 servo price is above USD 32, reduce optional accessories rather than removing the E-stop or current protection.
 
 ### Power sizing
 
-The ST-3215-C018 specification lists 10 kg·cm rated torque, 30 kg·cm peak stall torque, and 2.7 A stall current at 12 V. Six simultaneous stalls are approximately 16.2 A (about 194 W at 12 V), before controller and wiring margin. A 12 V, 25–30 A regulated supply is a starting design target, not permission to hold six servos at stall. The 5 A supply is for the single-joint test only.
+The ST-3215-C018 specification lists 10 kg·cm rated torque, 30 kg·cm peak stall torque, and 2.7 A stall current at 12 V. Seven simultaneous actuator stalls (six joints plus gripper) are approximately 18.9 A (about 227 W at 12 V), before controller and wiring margin. A 12 V, 25–30 A regulated supply is a starting design target, not permission to hold seven actuators at stall. The 5 A supply is for the single-joint test only.
 
-Measure inrush and loaded current. Confirm the controller board's input connector, traces, fuse, and bus output are rated for the actual aggregate current. Use a fused power distribution arrangement if the board's power path is not rated for the full arm. Never route a 16 A-class bus through an unrated barrel jack, breadboard, dupont lead, or thin USB cable. Use a DC-rated contactor and conductors selected for measured current, run length, temperature, and local electrical practice.
+Measure inrush and loaded current. Confirm the controller board's input connector, traces, fuse, and bus output are rated for the actual aggregate current. Use a fused power distribution arrangement if the board's power path is not rated for the full arm. Never route a 19 A-class bus through an unrated barrel jack, breadboard, dupont lead, or thin USB cable. Use a DC-rated contactor and conductors selected for measured current, run length, temperature, and local electrical practice.
 
 ### Actuator limitations
 
-The C018 peak stall torque is not a continuous operating torque. The manufacturer's model page lists a 10 kg·cm rated torque and warns that stall torque is a short-duration comparison limit. Start with an unloaded horn, short duty cycle, and a light printed structure. Do not infer payload from stall torque alone; calculate each joint's torque from link length, mass, acceleration, and worst-case posture.
+The C018 peak stall torque is not a continuous operating torque. The manufacturer's model page lists a 10 kg·cm rated torque and warns that stall torque is a short-duration comparison limit. Start with an unloaded horn, short duty cycle, and a light printed structure. Do not infer payload from stall torque alone; calculate each joint's torque from link length, mass, acceleration, and worst-case posture. A gripper is an auxiliary seventh actuator, not one of the six kinematic degrees of freedom.
 
 ## 3. Wiring and topology
 
@@ -113,7 +113,7 @@ Payment status may reconcile an order, reservation, or resale record. It must ne
 7. Mechanical fixture: attach a short link only after first joint test; use a guard, hard stop, and low duty cycle.
 8. Six-axis acceptance: unique ID audit, harness continuity, supply load test, per-joint limit calibration, current/thermal logs, stop test, and synchronized multi-axis simulation before enabling any multi-axis physical path.
 
-No six-axis physical execution until the six-joint acceptance record is signed off. No safety certification or payload claims from simulation.
+No six-axis physical execution until the six-axis-plus-gripper acceptance record is signed off. No safety certification or payload claims from simulation.
 
 ## 9. Deployment
 
@@ -129,8 +129,8 @@ No six-axis physical execution until the six-joint acceptance record is signed o
 
 **Phase B — local adapter:** run the Python serial adapter behind the hardware feature flag. Verify fault injection, lost serial cable, MCU reset, E-stop, and arm-key interlock.
 
-**Phase C — six-axis mechanical assembly:** add five servos, spare, printed links, base clamp, harness, cable relief, larger regulated supply, branch protection, and enclosure.
+**Phase C — six-axis mechanical assembly:** add six more servos after the first-joint prototype (seven active actuators total), plus one spare, printed links, base clamp, harness, cable relief, larger regulated supply, branch protection, and enclosure.
 
-**Phase D — synchronized planning:** add the six-joint model, calibrated offsets, joint-space planner, collision-aware workspace checking, and all-joint stop logic in simulation first.
+**Phase D — synchronized planning:** add the six-DOF model with a separately controlled gripper channel, calibrated offsets, joint-space planner, collision-aware workspace checking, and all-joint stop logic in simulation first.
 
 **Phase E — commerce:** configure GatePay Merchant MCP locally with read-only tool allowlist and validate payment/refund status reconciliation without connecting it to robot actuation.
