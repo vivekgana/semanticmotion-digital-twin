@@ -9,9 +9,54 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: semanticmotion-space-deploy
+  cancel-in-progress: false
+
 jobs:
-  deploy:
+  smoke-tests:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install application and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt pytest
+
+      - name: Compile Python modules
+        run: python -m compileall -q app.py semantic_motion tests
+
+      - name: Run unit and application startup smoke tests
+        env:
+          GRADIO_ANALYTICS_ENABLED: "False"
+          HF_HUB_DISABLE_TELEMETRY: "1"
+        run: python -m pytest -q
+
+      - name: Verify Gradio SSR can be disabled
+        run: |
+          python - <<'PY'
+          import inspect
+          import gradio as gr
+
+          if "ssr_mode" not in inspect.signature(gr.Blocks.launch).parameters:
+              raise SystemExit("Installed Gradio version does not support ssr_mode=False.")
+          print(f"Gradio {gr.__version__}: ssr_mode=False is supported.")
+          PY
+
+  deploy:
+    needs: smoke-tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -22,16 +67,21 @@ jobs:
           python-version: "3.11"
 
       - name: Install Hugging Face Hub client
-        run: python -m pip install --upgrade huggingface_hub
+        run: python -m pip install --upgrade "huggingface_hub>=1.0,<2" requests
 
-      - name: Configure Gradio ZeroGPU Space and upload app
+      - name: Deploy CPU Basic Gradio Space and verify live runtime
         env:
-          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_TOKEN: \${{ secrets.HF_TOKEN }}
         run: |
           python - <<'PY'
+          import json
           import os
+          import sys
+          import time
+          import requests
           from huggingface_hub import HfApi
 
+          repo_id = "vivekgana/semanticmotion-digital-twin"
           token = os.environ.get("HF_TOKEN")
           if not token:
               raise SystemExit(
@@ -39,25 +89,24 @@ jobs:
                   "in GitHub Settings > Secrets and variables > Actions."
               )
 
-          repo_id = "vivekgana/semanticmotion-digital-twin"
           api = HfApi(token=token)
 
+          # Keep the existing public Gradio Space; configure it for CPU Basic.
           api.create_repo(
               repo_id=repo_id,
               repo_type="space",
               space_sdk="gradio",
-              space_hardware="zero-a10g",
+              space_hardware="cpu-basic",
               private=False,
               exist_ok=True,
           )
+          api.request_space_hardware(repo_id=repo_id, hardware="cpu-basic")
 
-          api.request_space_hardware(repo_id=repo_id, hardware="zero-a10g")
-
-          api.upload_folder(
+          commit = api.upload_folder(
               folder_path=".",
               repo_id=repo_id,
               repo_type="space",
-              commit_message="Deploy SemanticMotion Gradio ZeroGPU Space from GitHub",
+              commit_message="Deploy SemanticMotion CPU Basic Gradio Space",
               ignore_patterns=[
                   ".git/**",
                   ".github/**",
@@ -70,5 +119,71 @@ jobs:
                   "tests/**",
               ],
           )
-          print(f"Gradio ZeroGPU Space files uploaded to https://huggingface.co/spaces/{repo_id}")
+          print(f"Uploaded Space revision: {getattr(commit, 'oid', 'unknown')}")
+
+          def emit_logs(build):
+              label = "BUILD LOGS" if build else "RUNTIME LOGS"
+              print(f"\n===== HUGGING FACE {label} =====")
+              try:
+                  lines = list(api.fetch_space_logs(repo_id=repo_id, build=build, follow=False))
+                  print("".join(lines[-400:]) if lines else "(No log lines returned.)")
+              except Exception as exc:
+                  print(f"Could not retrieve {label.lower()}: {type(exc).__name__}: {exc}")
+
+          # Require the Space's actual runtime to become RUNNING, not just a successful upload.
+          deadline = time.monotonic() + 600
+          last_stage = None
+          while time.monotonic() < deadline:
+              runtime = api.get_space_runtime(repo_id)
+              stage = str(runtime.stage)
+              hardware = getattr(runtime, "hardware", None)
+              if stage != last_stage:
+                  print(f"Space runtime stage: {stage}; hardware: {hardware}")
+                  last_stage = stage
+
+              if stage == "RUNNING":
+                  break
+              if stage in {"BUILD_ERROR", "RUNTIME_ERROR", "CONFIG_ERROR"}:
+                  emit_logs(build=(stage == "BUILD_ERROR"))
+                  if stage != "BUILD_ERROR":
+                      emit_logs(build=False)
+                  raise SystemExit(f"Hugging Face Space entered {stage}.")
+              time.sleep(10)
+          else:
+              runtime = api.get_space_runtime(repo_id)
+              print(f"Timed out waiting for RUNNING. Last runtime: {runtime.raw}")
+              emit_logs(build=True)
+              emit_logs(build=False)
+              raise SystemExit("Hugging Face Space did not reach RUNNING within 10 minutes.")
+
+          if hardware != "cpu-basic":
+              raise SystemExit(f"Expected cpu-basic hardware, but runtime reports {hardware!r}.")
+
+          # Confirm Gradio itself serves a valid application configuration.
+          app_url = "https://vivekgana-semanticmotion-digital-twin.hf.space"
+          last_error = None
+          for attempt in range(24):
+              try:
+                  response = requests.get(f"{app_url}/config", timeout=20)
+                  response.raise_for_status()
+                  config = response.json()
+                  if not isinstance(config, dict) or not (
+                      "components" in config or "layout" in config
+                  ):
+                      raise RuntimeError("Gradio /config response did not contain an application layout.")
+                  print(
+                      "LIVE SMOKE TEST PASSED: "
+                      f"HTTP {response.status_code}; "
+                      f"{len(config.get('components', []))} Gradio components."
+                  )
+                  break
+              except Exception as exc:
+                  last_error = exc
+                  print(f"Gradio endpoint check {attempt + 1}/24 not ready: {exc}")
+                  time.sleep(5)
+          else:
+              emit_logs(build=False)
+              raise SystemExit(f"Live Gradio endpoint check failed: {last_error}")
+
+          print(f"Deployment verified: {app_url}")
           PY
