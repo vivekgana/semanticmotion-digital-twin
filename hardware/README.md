@@ -1,12 +1,12 @@
 # SemanticMotion hardware bring-up
 
-The first physical target is one FEETECH STS3215-C018 12 V serial-bus servo on an ESP32 bus-servo controller. The six-axis build is a later expansion of the same bus and software contract.
+The first physical target is one FEETECH STS3215-C018 12 V serial-bus servo on an ESP32 bus-servo controller. The six-axis build has six articulated joints plus a separate gripper actuator (seven active servo channels total), all on the same bus and software contract.
 
 ## Hardware topology
 
 - Host PC: SemanticMotion local Python process and local stdio MCP client.
 - Embedded controller: ESP32 board with a compatible ST/STS serial-bus interface.
-- Actuator bus: one STS3215-C018 initially; six addressable servos after the bench gate.
+- Actuator bus: one STS3215-C018 initially; seven addressable servos for the full six-DOF arm plus gripper after the bench gate.
 - Safety: normally-closed E-stop loop wired to a DC-rated contactor that physically removes actuator power, plus a separate maintained arm-enable key switch.
 - Communication: USB serial from the host to the ESP32. The cloud Gradio Space is not in this control path.
 
@@ -22,7 +22,7 @@ The code under firmware/ targets an ESP32 with FEETECH's FTServo Arduino library
 6. Wire a maintained arm-enable key switch to a separate input. An open wire must mean disabled.
 7. Keep the joint mechanically unloaded and clamp the servo body to a rigid fixture. Do not mount the link or gripper for first motion.
 
-Do not assume the DC barrel jack, PCB traces, terminal block, or connector can carry the combined stall current of six servos. Confirm current ratings in the exact board revision's schematic and datasheet. If necessary, distribute actuator power with a separate fused bus while keeping the signal ground common as required by the board.
+Do not assume the DC barrel jack, PCB traces, terminal block, or connector can carry the combined stall current of seven active actuators. Confirm current ratings in the exact board revision's schematic and datasheet. If necessary, distribute actuator power with a separate fused bus while keeping the signal ground common as required by the board.
 
 ## Embedded firmware
 
