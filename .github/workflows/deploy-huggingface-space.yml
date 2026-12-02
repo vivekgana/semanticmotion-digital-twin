@@ -27,7 +27,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: "3.12.12"
           cache: pip
           cache-dependency-path: requirements.txt
 
@@ -68,24 +68,23 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: "3.12.12"
 
       - name: Install Hugging Face Hub client
         run: python -m pip install --upgrade "huggingface_hub>=1.0,<2" requests
 
-      - name: Deploy CPU Basic Gradio Space and verify live runtime
+      - name: Deploy existing ZeroGPU Gradio Space and verify live runtime
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: |
           python - <<'PY'
-          import json
           import os
-          import sys
           import time
           import requests
-          from huggingface_hub import HfApi, SpaceHardware
+          from huggingface_hub import HfApi
 
-          repo_id = "vivekgana/semanticmotion-digital-twin-cpu"
+          repo_id = "vivekgana/semanticmotion-digital-twin"
+          app_url = "https://vivekgana-semanticmotion-digital-twin.hf.space"
           token = os.environ.get("HF_TOKEN")
           if not token:
               raise SystemExit(
@@ -95,20 +94,34 @@ jobs:
 
           api = HfApi(token=token)
 
-          # Create a separate CPU Basic Space; leave the existing paid Space untouched.
-          api.create_repo(
-              repo_id=repo_id,
-              repo_type="space",
-              space_sdk="gradio",
-              space_hardware=SpaceHardware.CPU_BASIC,
-              private=False,
-              exist_ok=True,
-          )
+          def emit_logs(build):
+              label = "BUILD LOGS" if build else "RUNTIME LOGS"
+              print(f"\\n===== HUGGING FACE {label} =====")
+              try:
+                  lines = list(api.fetch_space_logs(repo_id=repo_id, build=build, follow=False))
+                  print("".join(lines[-500:]) if lines else "(No log lines returned.)")
+              except Exception as exc:
+                  print(f"Could not retrieve {label.lower()}: {type(exc).__name__}: {exc}")
+
+          # Capture the previous failure before a new upload replaces runtime logs.
+          try:
+              previous = api.get_space_runtime(repo_id)
+              previous_stage = getattr(previous.stage, "value", previous.stage)
+              previous_hw = getattr(previous, "hardware", None)
+              previous_hw = getattr(previous_hw, "value", previous_hw)
+              print(f"Pre-deployment runtime: stage={previous_stage}; hardware={previous_hw}")
+              if str(previous_stage) not in {"RUNNING", "PAUSED"}:
+                  emit_logs(build=False)
+                  emit_logs(build=True)
+          except Exception as exc:
+              print(f"Could not read pre-deployment runtime: {type(exc).__name__}: {exc}")
+
+          # Upload to the existing Space. Do not create a Space or change its hardware.
           commit = api.upload_folder(
               folder_path=".",
               repo_id=repo_id,
               repo_type="space",
-              commit_message="Deploy SemanticMotion CPU Basic Gradio Space",
+              commit_message="Deploy SemanticMotion ZeroGPU Gradio app",
               ignore_patterns=[
                   ".git/**",
                   ".github/**",
@@ -123,16 +136,7 @@ jobs:
           )
           print(f"Uploaded Space revision: {getattr(commit, 'oid', 'unknown')}")
 
-          def emit_logs(build):
-              label = "BUILD LOGS" if build else "RUNTIME LOGS"
-              print(f"\n===== HUGGING FACE {label} =====")
-              try:
-                  lines = list(api.fetch_space_logs(repo_id=repo_id, build=build, follow=False))
-                  print("".join(lines[-400:]) if lines else "(No log lines returned.)")
-              except Exception as exc:
-                  print(f"Could not retrieve {label.lower()}: {type(exc).__name__}: {exc}")
-
-          # Require the Space's actual runtime to become RUNNING, not just a successful upload.
+          # Require the Space itself to reach RUNNING, not merely a successful upload.
           deadline = time.monotonic() + 600
           last_stage = None
           while time.monotonic() < deadline:
@@ -160,11 +164,7 @@ jobs:
               emit_logs(build=False)
               raise SystemExit("Hugging Face Space did not reach RUNNING within 10 minutes.")
 
-          if hardware != "cpu-basic":
-              raise SystemExit(f"Expected cpu-basic hardware, but runtime reports {hardware!r}.")
-
           # Confirm Gradio itself serves a valid application configuration.
-          app_url = "https://vivekgana-semanticmotion-digital-twin-cpu.hf.space"
           last_error = None
           for attempt in range(24):
               try:
